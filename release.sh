@@ -41,6 +41,16 @@ if [[ -z "${!PYPI_REPO_USER}" || -z "${!PYPI_REPO_AUTH}" ]]; then
   exit 1
 fi
 
+# The version bump is kept only once a main release is published. A test
+# release, or a failure before that point, leaves the files as they were.
+BACKUP=$(mktemp -d)
+cp pyproject.toml uv.lock "${BACKUP}/"
+restore() {
+  cp "${BACKUP}/pyproject.toml" "${BACKUP}/uv.lock" .
+  rm -Rf "${BACKUP}"
+}
+trap restore EXIT
+
 VERSION=$(uv version --short --bump "${1}")
 export VERSION
 
@@ -48,7 +58,14 @@ export VERSION
 
 uv build
 
+# A published version cannot be replaced, so the upload comes before the
+# commit, the tag, and the GitHub release that announce it.
+uv publish --publish-url "${PYPI_PUBLISH_URL}" --token "${!PYPI_REPO_AUTH}"
+
 if [[ "${PYPI_REPO}" == "main" ]]; then
+  trap - EXIT
+  rm -Rf "${BACKUP}"
+
   git add pyproject.toml uv.lock
   git commit -m "release version ${VERSION}"
   git push
@@ -56,7 +73,5 @@ if [[ "${PYPI_REPO}" == "main" ]]; then
   git push origin "v${VERSION}"
   gh release create "v${VERSION}" ./dist/* --generate-notes
 fi
-
-uv publish --publish-url "${PYPI_PUBLISH_URL}" --token "${!PYPI_REPO_AUTH}"
 
 echo "Done publishing ${VERSION}."

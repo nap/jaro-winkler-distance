@@ -52,13 +52,13 @@ E │   1          ╎
 N │     1          ╎
 N │       1          ╎           Symbols '╎' represent the sliding windows
 S │             1      ╎        boundary in the second string where we look
-Y │ ╎             1      ╎           for the first string's character.
-L │   ╎             1      ╎
-V │     ╎             1                   d = 5 in this example.
-A │       ╎                 1
-N │         ╎           1
-I │           ╎           1
-A │             ╎
+Y │               1      ╎           for the first string's character.
+L │  ╎              1      ╎
+V │    ╎              1                   d = 5 in this example.
+A │      ╎                  1
+N │        ╎            1
+I │          ╎1
+A │            ╎
 ```
 
 $$

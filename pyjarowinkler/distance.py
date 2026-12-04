@@ -85,7 +85,7 @@ def get_jaro_similarity(
     Args:
         first (str): String to calculate Jaro similarity for.
         second (str): String to calculate Jaro similarity with.
-        norm_case (bool, optional): Convert string to uppercase characters.
+        norm_case (bool, optional): If True, both strings are casefolded for case-insensitive comparison.
         norm_utf8 (bool, optional): If True, both strings are normalized from C (NFC).
         norm_ambiguous (bool, optional): Normalize ambiguous glyphs.
         decimals (int, optional): Number of decimals to allow in result, defaults to 2.
@@ -121,7 +121,7 @@ def get_jaro_distance(
     Args:
         first (str): String to calculate Jaro distance for.
         second (str): String to calculate Jaro distance with.
-        norm_case (bool, optional): Convert string to uppercase characters.
+        norm_case (bool, optional): If True, both strings are casefolded for case-insensitive comparison.
         norm_utf8 (bool, optional): If True, both strings are normalized from C (NFC).
         norm_ambiguous (bool, optional): Normalize ambiguous glyphs.
         decimals (int, optional): Number of decimals to allow in result, defaults to 2.
@@ -161,7 +161,7 @@ def get_jaro_winkler_similarity(
         scaling (float, optional): Scaling factor of the prefix of the compared strings, typically between 0.0 and 0.25,
             defaults to 0.1.
         decimals (int, optional): Number of decimals to allow in result.
-        norm_case (bool, optional): Convert string to uppercase characters.
+        norm_case (bool, optional): If True, both strings are casefolded for case-insensitive comparison.
         norm_utf8 (bool, optional): If True, both strings are normalized from C (NFC).
         norm_ambiguous (bool, optional): Normalize ambiguous glyphs.
 
@@ -205,7 +205,7 @@ def get_jaro_winkler_distance(
         scaling (float, optional): Scaling factor of the prefix of the compared strings, typically between 0.0 and 0.25,
             defaults to 0.1.
         decimals (int, optional): Number of decimals to allow in result.
-        norm_case (bool, optional): Convert string to uppercase characters.
+        norm_case (bool, optional): If True, both strings are casefolded for case-insensitive comparison.
         norm_utf8 (bool, optional): If True, both strings are normalized from C (NFC).
         norm_ambiguous (bool, optional): Normalize ambiguous glyphs.
 

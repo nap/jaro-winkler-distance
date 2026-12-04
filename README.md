@@ -116,7 +116,7 @@ We found that the $\lceil sim_{w} \rceil$ is $0.9$.
 | `get_jaro_winkler_distance(s1, s2)` | 0.0196s |
 | `get_jaro_winkler_similarity(s1, s2)` | 0.0190s |
 
-Benchmarking ran on a 2024 Macbook Pro with an M4 Pro chip running macOS 26.2. The benchmark test suite enforces a `0.022s` threshold — a 10% margin above the slowest observed result — and is skipped in CI.
+Benchmarking ran on a 2024 Macbook Pro with an M4 Pro chip running macOS 26.2. The benchmark test suite enforces a `0.022s` threshold — a 10% margin above the slowest observed result. As that threshold depends on the machine, the suite only runs when `BENCHMARK=true` is set.
 
 ## Usage
 
@@ -160,6 +160,7 @@ $ uv pip install '.[dev]'
 Other helpful commands:
 
 * `uvx --python=3.12 python -m unittest discover -s tests/`
+* `BENCHMARK=true uvx --python=3.12 python -m unittest discover -s tests/`
 * `uvx ruff check`
 * `uvx ruff format --check`
 * `uvx mypy`

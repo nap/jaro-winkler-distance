@@ -3,6 +3,7 @@ import timeit
 import unittest
 
 
+@unittest.skipUnless(os.environ.get("BENCHMARK") == "true", "Set BENCHMARK=true to run the benchmark")
 class TestBenchmark(unittest.TestCase):
     def setUp(self) -> None:
         self.common_setup = """
@@ -30,18 +31,14 @@ pairs = [
         print(f"{func_name} (1k runs of 10 pairs): min={min_time:.4f}s, avg={sum(times) / len(times):.4f}s")
         self.assertLess(min_time, 0.022, f"{func_name} failed benchmark: {min_time:.4f}s > 0.022s")
 
-    @unittest.skipIf(os.environ.get("CI") == "true", "Skipping this test in CI")
     def test_jaro_distance_benchmark(self) -> None:
         self._run_benchmark("get_jaro_distance")
 
-    @unittest.skipIf(os.environ.get("CI") == "true", "Skipping this test in CI")
     def test_jaro_similarity_benchmark(self) -> None:
         self._run_benchmark("get_jaro_similarity")
 
-    @unittest.skipIf(os.environ.get("CI") == "true", "Skipping this test in CI")
     def test_jaro_winkler_distance_benchmark(self) -> None:
         self._run_benchmark("get_jaro_winkler_distance")
 
-    @unittest.skipIf(os.environ.get("CI") == "true", "Skipping this test in CI")
     def test_jaro_winkler_similarity_benchmark(self) -> None:
         self._run_benchmark("get_jaro_winkler_similarity")

@@ -1,7 +1,7 @@
 """Utilities for preparing and sanitizing string pairs for Jaro-Winkler distance calculations."""
 
 from typing import Final
-from unicodedata import normalize
+from unicodedata import combining, normalize
 
 from .glyph import AMBIGUOUS
 
@@ -47,7 +47,8 @@ class Comparative:
             norm_case (bool, optional): If True, string is converted with casefold.
             norm_utf8 (bool, optional): If True, string is normalized using NFC form.
             norm_ambiguous (bool, optional): Normalize ambiguous glyphs. The string is
-                normalized using NFC form first, as the glyph table maps composed characters.
+                normalized using NFC form first, as the glyph table maps composed characters,
+                then the diacritics carried by ASCII letters are removed.
 
         Returns:
             str: Sanitized string.
@@ -62,9 +63,38 @@ class Comparative:
             word = normalize("NFC", word)
 
         if norm_ambiguous:
-            word = word.translate(AMBIGUOUS)
+            word = self._strip_marks(word.translate(AMBIGUOUS))
 
         if norm_case:
             word = word.casefold()
 
         return word
+
+    @staticmethod
+    def _strip_marks(word: str) -> str:
+        """
+        Remove the combining marks carried by ASCII letters, such as the caron of `ř`.
+
+        Marks carried by any other character are kept.
+
+        Args:
+            word (str): Input string.
+
+        Returns:
+            str: String in NFC form where no ASCII letter carries a combining mark.
+
+        """
+        if word.isascii():
+            return word
+
+        stripped: list[str] = []
+        strip: bool = False
+        for character in normalize("NFD", word):
+            if not combining(character):
+                strip = character.isascii() and character.isalpha()
+            elif strip:
+                continue
+
+            stripped.append(character)
+
+        return normalize("NFC", "".join(stripped))

@@ -226,6 +226,23 @@ class TestComparative(unittest.TestCase):
             with self.subTest(input=decomposed, expected=expected):
                 self.assertEqual(self.comparative._sanitize(decomposed, norm_ambiguous=True), expected)
 
+    def test_diacritics_beyond_latin_1(self):
+        test_cases = [
+            ("Dvo\u0159\u00e1k", "Dvorak"),  # r with caron, a with acute
+            ("Erdo\u011fan", "Erdogan"),  # g with breve
+            ("\u015atefan", "Stefan"),  # S with acute
+            ("x\u0302", "x"),  # combining circumflex, no composed form
+            ("\u0430\u0301", "a"),  # Cyrillic 'a' with a combining acute accent
+        ]
+        for accented, expected in test_cases:
+            with self.subTest(input=accented, expected=expected):
+                self.assertEqual(self.comparative._sanitize(accented, norm_ambiguous=True), expected)
+
+    def test_marks_on_non_ascii_letters_kept(self):
+        for word in ["\u0439", "\u0451", "\u03ac", "\u0915\u093c", "1\u0301"]:
+            with self.subTest(word=word):
+                self.assertEqual(self.comparative._sanitize(word, norm_ambiguous=True), word)
+
     def test_ordering_shorter_string_becomes_first(self):
         comparative = Comparative("longer", "ab")
         self.assertEqual(comparative.first, "ab")

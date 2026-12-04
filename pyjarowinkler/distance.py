@@ -104,7 +104,7 @@ def get_jaro_similarity(
         return round(_similarity(comparative.first, comparative.second), decimals)
 
     except ValueError as e:
-        raise JaroDistanceError from e
+        raise JaroDistanceError(str(e)) from e
 
 
 def get_jaro_distance(
@@ -140,7 +140,7 @@ def get_jaro_distance(
         return round(1 - _similarity(comparative.first, comparative.second), decimals)
 
     except ValueError as e:
-        raise JaroDistanceError from e
+        raise JaroDistanceError(str(e)) from e
 
 
 def get_jaro_winkler_similarity(
@@ -184,7 +184,7 @@ def get_jaro_winkler_similarity(
         return round(similarity + (_get_prefix(comparative.first, comparative.second) * scaling * (1 - similarity)), decimals)
 
     except ValueError as e:
-        raise JaroDistanceError from e
+        raise JaroDistanceError(str(e)) from e
 
 
 def get_jaro_winkler_distance(
@@ -231,4 +231,4 @@ def get_jaro_winkler_distance(
         )
 
     except ValueError as e:
-        raise JaroDistanceError from e
+        raise JaroDistanceError(str(e)) from e

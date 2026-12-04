@@ -150,6 +150,18 @@ class TestDistance(unittest.TestCase):
         with self.assertRaises(JaroDistanceError):
             distance.get_jaro_winkler_distance(123, "abc")  # type: ignore
 
+    def test_non_string_error_message(self) -> None:
+        for function in (
+            distance.get_jaro_similarity,
+            distance.get_jaro_distance,
+            distance.get_jaro_winkler_similarity,
+            distance.get_jaro_winkler_distance,
+        ):
+            with self.subTest(function=function.__name__):
+                with self.assertRaises(JaroDistanceError) as context:
+                    function(123, "abc")  # type: ignore
+                self.assertEqual(str(context.exception), "Argument must be a string.")
+
     def test_get_jaro_winkler_similarity_scaling_too_high(self) -> None:
         with self.assertRaises(JaroDistanceError):
             distance.get_jaro_winkler_similarity("foo", "bar", scaling=0.3)

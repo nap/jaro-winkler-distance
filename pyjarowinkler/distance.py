@@ -14,12 +14,11 @@ __MAX_SCALING__: Final[float] = 0.25
 
 
 def _get_prefix(short: str, long: str) -> int:
-    prefix: int = 0
-    for left, right in zip(short[:__MAX_PREFIX_LENGTH__], long[:__MAX_PREFIX_LENGTH__], strict=False):
-        if left != right:
-            break
-        prefix += 1
-    return prefix
+    size: int = min(len(short), __MAX_PREFIX_LENGTH__)
+    for index in range(size):
+        if short[index] != long[index]:
+            return index
+    return size
 
 
 def _get_limit(long: list[str]) -> int:

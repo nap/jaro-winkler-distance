@@ -1600,6 +1600,12 @@ AMBIGUOUS: Final[dict[int, str]] = {
     8222: '"',
     8223: '"',
     8230: ".",
+    0x00AD: "",  # soft hyphen
+    0x200B: "",  # zero width space
+    0x200C: "",  # zero width non-joiner
+    0x200D: "",  # zero width joiner
+    0x2060: "",  # word joiner
+    0xFEFF: "",  # zero width no-break space
     0xC0: "A",
     0xC1: "A",
     0xC2: "A",

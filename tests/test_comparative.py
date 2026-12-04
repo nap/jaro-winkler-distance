@@ -243,6 +243,17 @@ class TestComparative(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertEqual(self.comparative._sanitize(word, norm_ambiguous=True), word)
 
+    def test_invisible_characters_removed(self):
+        for invisible in ["\u00ad", "\u200b", "\u200c", "\u200d", "\u2060", "\ufeff"]:
+            with self.subTest(invisible=f"U+{ord(invisible):04X}"):
+                self.assertEqual(self.comparative._sanitize(f"pay{invisible}pal", norm_ambiguous=True), "paypal")
+
+    def test_invisible_characters_kept_by_default(self):
+        self.assertEqual(self.comparative._sanitize("pay\u200bpal"), "pay\u200bpal")
+
+    def test_whitespace_stripped_after_normalization(self):
+        self.assertEqual(self.comparative._sanitize("\u200b paypal \u200b", norm_ambiguous=True), "paypal")
+
     def test_ordering_shorter_string_becomes_first(self):
         comparative = Comparative("longer", "ab")
         self.assertEqual(comparative.first, "ab")

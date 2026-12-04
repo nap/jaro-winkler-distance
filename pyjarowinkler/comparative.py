@@ -57,8 +57,6 @@ class Comparative:
         if not isinstance(word, str):
             raise ValueError("Argument must be a string.")
 
-        word = word.strip()
-
         if norm_utf8 or norm_ambiguous:
             word = normalize("NFC", word)
 
@@ -68,7 +66,7 @@ class Comparative:
         if norm_case:
             word = word.casefold()
 
-        return word
+        return word.strip()
 
     @staticmethod
     def _strip_marks(word: str) -> str:

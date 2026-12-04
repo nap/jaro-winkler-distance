@@ -119,6 +119,9 @@ class TestDistance(unittest.TestCase):
     def test_get_jaro_winkler_similarity_unicode_normalization(self) -> None:
         self.assertEqual(distance.get_jaro_winkler_similarity("café", "cafe\u0301", norm_utf8=True), 1.0)
 
+    def test_get_jaro_winkler_similarity_zero_width(self) -> None:
+        self.assertEqual(distance.get_jaro_winkler_similarity("pay\u200bpal", "paypal", norm_ambiguous=True), 1.0)
+
     def test_get_jaro_winkler_distance_equal(self) -> None:
         self.assertEqual(distance.get_jaro_winkler_distance("foo", "foo"), 0.0)
 

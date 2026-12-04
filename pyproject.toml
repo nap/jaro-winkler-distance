@@ -66,7 +66,11 @@ select = ["E", "F", "N", "D", "B", "Q", "I", "PL", "ARG", "RUF"]
 ignore = ["D212", "D203"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**/*" = ["D", "PT"]
+"tests/**/*" = ["D", "PT", "RUF001", "RUF003"]
+
+[tool.ruff.lint.pylint]
+max-args = 7
+max-positional-args = 7
 
 [tool.ruff.lint.isort]
 case-sensitive = true

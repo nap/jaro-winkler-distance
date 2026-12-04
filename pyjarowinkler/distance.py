@@ -98,7 +98,9 @@ def get_jaro_similarity(
 
     """
     try:
-        comparative: Comparative = Comparative(first, second, norm_case=norm_case, norm_utf8=norm_utf8, norm_ambiguous=norm_ambiguous)
+        comparative: Comparative = Comparative(
+            first, second, norm_case=norm_case, norm_utf8=norm_utf8, norm_ambiguous=norm_ambiguous
+        )
         return round(_similarity(comparative.first, comparative.second), decimals)
 
     except ValueError as e:

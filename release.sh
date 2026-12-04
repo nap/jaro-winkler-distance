@@ -21,6 +21,16 @@ if ! echo "$1" | grep -qE "major|minor|patch"; then
   exit 1
 fi
 
+case "${PYPI_REPO}" in
+  main) PYPI_PUBLISH_URL="https://upload.pypi.org/legacy/" ;;
+  test) PYPI_PUBLISH_URL="https://test.pypi.org/legacy/" ;;
+  *)
+    echo "PYPI_REPO must be one of: test, main"
+    echo "${USAGE_HELP}"
+    exit 1
+    ;;
+esac
+
 ! gh auth status >/dev/null && exit 1
 
 export PYPI_REPO_USER="PYPI_${PYPI_REPO^^}_USER"
@@ -46,6 +56,6 @@ if [[ "${PYPI_REPO}" == "main" ]]; then
   gh release create "v${VERSION}" ./dist/* --generate-notes
 fi
 
-uv publish --token "${!PYPI_REPO_AUTH}"
+uv publish --publish-url "${PYPI_PUBLISH_URL}" --token "${!PYPI_REPO_AUTH}"
 
 echo "Done publishing ${VERSION}."

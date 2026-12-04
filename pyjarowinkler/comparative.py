@@ -46,7 +46,8 @@ class Comparative:
             word (str): Input string to sanitize.
             norm_case (bool, optional): If True, string is converted with casefold.
             norm_utf8 (bool, optional): If True, string is normalized using NFC form.
-            norm_ambiguous (bool, optional): Normalize ambiguous glyphs.
+            norm_ambiguous (bool, optional): Normalize ambiguous glyphs. The string is
+                normalized using NFC form first, as the glyph table maps composed characters.
 
         Returns:
             str: Sanitized string.
@@ -57,7 +58,7 @@ class Comparative:
 
         word = word.strip()
 
-        if norm_utf8:
+        if norm_utf8 or norm_ambiguous:
             word = normalize("NFC", word)
 
         if norm_ambiguous:

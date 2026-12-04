@@ -217,6 +217,15 @@ class TestComparative(unittest.TestCase):
     def test_norm_utf8(self):
         self.assertEqual(self.comparative._sanitize("café", norm_utf8=True), "café")
 
+    def test_norm_ambiguous_decomposed_input(self):
+        test_cases = [
+            ("cafe\u0301", "cafe"),  # combining acute accent
+            ("A\u030angstro\u0308m", "Angstrom"),  # combining ring above and diaeresis
+        ]
+        for decomposed, expected in test_cases:
+            with self.subTest(input=decomposed, expected=expected):
+                self.assertEqual(self.comparative._sanitize(decomposed, norm_ambiguous=True), expected)
+
     def test_ordering_shorter_string_becomes_first(self):
         comparative = Comparative("longer", "ab")
         self.assertEqual(comparative.first, "ab")

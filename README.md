@@ -111,12 +111,12 @@ We found that the $\lceil sim_{w} \rceil$ is $0.9$.
 
 | Function | Minimum Time (1k runs of 10 pairs) |
 | :--- | :--- |
-| `get_jaro_distance(s1, s2)` | 0.0162s |
-| `get_jaro_similarity(s1, s2)` | 0.0160s |
-| `get_jaro_winkler_distance(s1, s2)` | 0.0196s |
-| `get_jaro_winkler_similarity(s1, s2)` | 0.0190s |
+| `get_jaro_distance(s1, s2)` | 0.0094s |
+| `get_jaro_similarity(s1, s2)` | 0.0093s |
+| `get_jaro_winkler_distance(s1, s2)` | 0.0108s |
+| `get_jaro_winkler_similarity(s1, s2)` | 0.0106s |
 
-Benchmarking ran on a 2024 Macbook Pro with an M4 Pro chip running macOS 26.2. The benchmark test suite enforces a `0.022s` threshold — a 10% margin above the slowest observed result. As that threshold depends on the machine, the suite only runs when `BENCHMARK=true` is set.
+Benchmarking ran with Python 3.13 on a MacBook Pro with an M5 Max chip running macOS 27.2. The benchmark test suite enforces a `0.012s` threshold — a 10% margin above the slowest observed result. As that threshold depends on the machine, the suite only runs when `BENCHMARK=true` is set.
 
 ## Usage
 

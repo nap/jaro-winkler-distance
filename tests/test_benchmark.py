@@ -29,7 +29,7 @@ pairs = [
         times = timeit.repeat(stmt, setup=self.common_setup, repeat=self.repeat, number=self.number)
         min_time = min(times)
         print(f"{func_name} (1k runs of 10 pairs): min={min_time:.4f}s, avg={sum(times) / len(times):.4f}s")
-        self.assertLess(min_time, 0.022, f"{func_name} failed benchmark: {min_time:.4f}s > 0.022s")
+        self.assertLess(min_time, 0.012, f"{func_name} failed benchmark: {min_time:.4f}s > 0.012s")
 
     def test_jaro_distance_benchmark(self) -> None:
         self._run_benchmark("get_jaro_distance")

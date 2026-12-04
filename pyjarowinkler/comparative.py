@@ -58,10 +58,12 @@ class Comparative:
         if not isinstance(word, str):
             raise ValueError("Argument must be a string.")
 
-        if norm_ambiguous:
-            word = self._strip_marks(normalize("NFD", word).translate(AMBIGUOUS))
-        elif norm_utf8:
-            word = normalize("NFC", word)
+        # ASCII is already normalized and the glyph table maps no ASCII character.
+        if (norm_ambiguous or norm_utf8) and not word.isascii():
+            if norm_ambiguous:
+                word = self._strip_marks(normalize("NFD", word).translate(AMBIGUOUS))
+            else:
+                word = normalize("NFC", word)
 
         if norm_case:
             word = word.casefold()

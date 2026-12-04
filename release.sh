@@ -41,15 +41,34 @@ if [[ -z "${!PYPI_REPO_USER}" || -z "${!PYPI_REPO_AUTH}" ]]; then
   exit 1
 fi
 
-# The version bump is kept only once a main release is published. A test
-# release, or a failure before that point, leaves the files as they were.
+if [[ "${PYPI_REPO}" == "main" ]]; then
+  # The release is pushed after the upload, which cannot be undone. Make sure
+  # that push can succeed before anything is published.
+  git fetch --quiet
+  BEHIND=$(git rev-list --count "HEAD..@{upstream}")
+  if [[ "${BEHIND}" -ne 0 ]]; then
+    echo "Cannot proceed, the branch is behind its upstream."
+    echo "${USAGE_HELP}"
+    exit 1
+  fi
+fi
+
+# Until the upload succeeds nothing leaves this machine, and a failure leaves
+# the repository as it was: the release commit and tag are local, and are
+# undone along with the version bump. A test release ends the same way.
+STAGED=""
+COMMITTED=""
+TAGGED=""
 BACKUP=$(mktemp -d)
 cp pyproject.toml uv.lock "${BACKUP}/"
-restore() {
+undo() {
+  if [[ -n "${TAGGED}" ]]; then git tag -d "v${VERSION}" >/dev/null || true; fi
+  if [[ -n "${COMMITTED}" ]]; then git reset --quiet --soft HEAD~1 || true; fi
+  if [[ -n "${STAGED}" ]]; then git reset --quiet -- pyproject.toml uv.lock || true; fi
   cp "${BACKUP}/pyproject.toml" "${BACKUP}/uv.lock" .
   rm -Rf "${BACKUP}"
 }
-trap restore EXIT
+trap undo EXIT
 
 VERSION=$(uv version --short --bump "${1}")
 export VERSION
@@ -58,20 +77,31 @@ export VERSION
 
 uv build
 
-# A published version cannot be replaced, so the upload comes before the
-# commit, the tag, and the GitHub release that announce it.
+if [[ "${PYPI_REPO}" == "main" ]]; then
+  git add pyproject.toml uv.lock
+  STAGED=1
+  git commit -m "release version ${VERSION}"
+  COMMITTED=1
+  git tag -sa "v${VERSION}" -m "pypi version release v${VERSION}"
+  TAGGED=1
+fi
+
 uv publish --publish-url "${PYPI_PUBLISH_URL}" --token "${!PYPI_REPO_AUTH}"
 
 if [[ "${PYPI_REPO}" == "main" ]]; then
-  trap - EXIT
+  # The version is public from here on and cannot be published again.
+  unfinished() {
+    echo "Version ${VERSION} is published, but its release is incomplete."
+    echo "Push the commit and the v${VERSION} tag, then create the GitHub release by hand."
+    echo "Do not run this script again for this version."
+  }
+  trap unfinished EXIT
   rm -Rf "${BACKUP}"
 
-  git add pyproject.toml uv.lock
-  git commit -m "release version ${VERSION}"
   git push
-  git tag -sa "v${VERSION}" -m "pypi version release v${VERSION}"
   git push origin "v${VERSION}"
   gh release create "v${VERSION}" ./dist/* --generate-notes
+  trap - EXIT
 fi
 
 echo "Done publishing ${VERSION}."

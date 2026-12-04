@@ -159,8 +159,8 @@ $ uv pip install '.[dev]'
 Other helpful commands:
 
 * `uvx --python=3.12 python -m unittest discover -s tests/`
-* `uvx ruff check --diff`
-* `uvx ruff format --diff`
+* `uvx ruff check`
+* `uvx ruff format --check`
 * `uvx mypy`
 * `uvx coverage run -m unittest discover -s tests/`
 * `uvx coverage report`

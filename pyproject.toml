@@ -1,6 +1,6 @@
 [project]
 name = "pyjarowinkler"
-version = "3.0.0"
+version = "3.1.0"
 description = "Finds the Jaro Winkler Distance indicating a distance or similarity score between two strings."
 readme = { file = "README.md", content-type = "text/markdown" }
 license = "Apache-2.0"

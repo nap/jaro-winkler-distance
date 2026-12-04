@@ -118,6 +118,24 @@ We found that the $\lceil sim_{w} \rceil$ is $0.9$.
 
 Benchmarking ran with Python 3.13 on a MacBook Pro with an M5 Max chip running macOS 27.2. The benchmark test suite enforces a `0.012s` threshold — a 10% margin above the slowest observed result. As that threshold depends on the machine, the suite only runs when `BENCHMARK=true` is set.
 
+### Comparison with other libraries
+
+Time to compute one Jaro-Winkler similarity, in microseconds per pair, on the same machine and Python version. Lower is better.
+
+| Library | Implementation | Names | 16 characters | 128 characters | 1,024 characters |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| `pyjarowinkler` 3.2.1 | Python | 1.4 | 2.2 | 13 | 114 |
+| [`textdistance`](https://github.com/life4/textdistance) 4.6.3 | Python | 1.8 | 4.1 | 84 | 4,480 |
+| [`jellyfish`](https://github.com/jamesturk/jellyfish) 1.3.0 | Rust | 0.22 | 0.44 | 6.2 | 187 |
+| [`rapidfuzz`](https://github.com/rapidfuzz/RapidFuzz) 3.14.7 | C++ | 0.14 | 0.16 | 0.54 | 4.8 |
+
+ * *Names* are ten pairs of similar names of 5 to 9 characters, such as `martha` and `marhta`.
+ * The other columns are random lowercase strings of that length, each compared with a copy where about 10% of the characters were substituted, swapped or inserted.
+ * `textdistance` ran with `external=False`, which selects its pure Python implementation.
+ * Each figure is the minimum over repeated [`timeit`](https://docs.python.org/3/library/timeit.html) runs, calling each library with its default arguments.
+
+This module is pure Python. `rapidfuzz` is 10 to 24 times faster. `jellyfish` is 5 to 6 times faster up to 16 characters and twice as fast at 128, but slower at 1,024.
+
 ## Usage
 
 ```python

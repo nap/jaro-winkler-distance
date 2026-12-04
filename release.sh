@@ -41,7 +41,8 @@ if [[ -z "${!PYPI_REPO_USER}" || -z "${!PYPI_REPO_AUTH}" ]]; then
   exit 1
 fi
 
-export VERSION=$(uv version --short --bump "${1}")
+VERSION=$(uv version --short --bump "${1}")
+export VERSION
 
 [[ -d ./dist ]] && rm -vRf ./dist
 

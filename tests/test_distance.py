@@ -24,28 +24,36 @@ class TestDistance(unittest.TestCase):
     def test_get_prefix_partial_prefix(self) -> None:
         self.assertEqual(distance._get_prefix("vache", "vagabon"), 2)
 
-    def test_get_limit_empty(self) -> None:
-        self.assertEqual(distance._get_limit([]), 0)
+    def test_similarity_window_excludes_far_character(self) -> None:
+        # The window reaches 6 // 2 - 1 = 2 positions on either side: 'a' at index 3 is out of it.
+        self.assertEqual(distance._similarity("abcdef", "xxxaxx"), 0.0)
 
-    def test_get_limit_less_than_max(self) -> None:
-        self.assertEqual(distance._get_limit([""]), 0)
+    def test_similarity_window_includes_near_character(self) -> None:
+        self.assertAlmostEqual(distance._similarity("abcdef", "xxaxxx"), (1 / 6 + 1 / 6 + 1) / 3)
 
-    def test_get_limit_two_elements(self) -> None:
-        self.assertEqual(distance._get_limit(["a", "b"]), 0)
+    def test_similarity_window_is_empty_for_two_characters(self) -> None:
+        self.assertEqual(distance._similarity("ab", "ba"), 0.0)
 
-    def test_get_limit_six_elements(self) -> None:
-        self.assertEqual(distance._get_limit(["a", "b", "c", "d", "e", "f"]), 2)
+    def test_similarity_one_transposition(self) -> None:
+        self.assertAlmostEqual(distance._similarity("abcd", "abdc"), (1 + 1 + 3 / 4) / 3)
 
-    def test_clean(self) -> None:
-        test: list[str] = ["", "cd", "", "", "ab"]
-        distance._clean(test)
-        self.assertEqual(test, ["cd", "ab"])
+    def test_similarity_no_transposition(self) -> None:
+        self.assertAlmostEqual(distance._similarity("2700", "27000"), (1 + 4 / 5 + 1) / 3)
 
-    def test_get_transpositions_once(self) -> None:
-        self.assertEqual(distance._get_transpositions(["a", "b", "c"], ["a", "c", "b"]), 1)
+    def test_similarity_character_matches_once(self) -> None:
+        # Only one 'a' of the first string finds a partner.
+        self.assertAlmostEqual(distance._similarity("aa", "ab"), (1 / 2 + 1 / 2 + 1) / 3)
 
-    def test_get_transpositions_none(self) -> None:
-        self.assertEqual(distance._get_transpositions(["2", "7", "0", "0"], ["2", "7", "0", "0"]), 0)
+    def test_similarity_repeated_character_skips_matched(self) -> None:
+        # The second 'a' must match the second 'a' of the other string, not the first again.
+        self.assertAlmostEqual(distance._similarity("aab", "aax"), (2 / 3 + 2 / 3 + 1) / 3)
+
+    def test_similarity_repeated_character_behind_window(self) -> None:
+        # Seven 'a' match, the eighth has no partner left inside its window.
+        self.assertAlmostEqual(distance._similarity("xaaaaaaaa", "aaaaaaaxx"), (7 / 9 + 7 / 9 + 1) / 3)
+
+    def test_similarity_non_bmp_characters(self) -> None:
+        self.assertAlmostEqual(distance._similarity("a\U0001f600b", "a\U0001f600c"), (2 / 3 + 2 / 3 + 1) / 3)
 
     def test_get_jaro_winkler_similarity_empty(self) -> None:
         self.assertEqual(distance.get_jaro_winkler_similarity("", ""), 1.0)

@@ -1,5 +1,7 @@
 """Finds a non-euclidean distance or similarity between two strings."""
 
+from itertools import compress
+from operator import ne
 from typing import Final
 
 from pyjarowinkler import JaroDistanceError
@@ -21,41 +23,6 @@ def _get_prefix(short: str, long: str) -> int:
     return size
 
 
-def _get_limit(long: list[str]) -> int:
-    return max(0, len(long) // 2 - 1)
-
-
-def _clean(assigned: list[str]) -> None:
-    assigned[:] = [x for x in assigned if x]
-
-
-def _get_transpositions(first: list[str], second: list[str]) -> int:
-    return sum(left != right for left, right in zip(first, second, strict=True)) // 2
-
-
-def _get_matches_and_transpositions(short: list[str], long: list[str]) -> tuple[int, int]:
-    assigned_short: list[str] = [""] * len(short)
-    assigned_long: list[str] = [""] * len(long)
-
-    limit: int = _get_limit(long)
-    for position, character in enumerate(short):
-        left: int = max(0, position - limit)
-        right: int = min(len(long), position + limit + 1)
-
-        try:
-            index: int = long.index(character, left, right)
-            assigned_short[position] = assigned_long[index] = character
-            long[index] = ""
-
-        except ValueError:
-            continue
-
-    _clean(assigned_short)
-    _clean(assigned_long)
-
-    return len(assigned_short), _get_transpositions(assigned_short, assigned_long)
-
-
 def _similarity(short: str, long: str) -> float:
     if short == long:
         return 1.0
@@ -63,9 +30,25 @@ def _similarity(short: str, long: str) -> float:
     if len(short) < 1 or len(long) < 1:
         return 0.0
 
-    matches, transpositions = _get_matches_and_transpositions(list(short), list(long))
+    # A character of `long` matches once, and the search window only moves forward. The
+    # search for a character therefore resumes after its last match: what comes before
+    # is either matched already or behind the window for good.
+    limit: int = max(0, len(long) // 2 - 1)
+    resume: dict[str, int] = {}
+    matched_long: bytearray = bytearray(len(long))
+    matched_short: list[str] = []
+    for position, character in enumerate(short):
+        index: int = long.find(character, max(position - limit, resume.get(character, 0)), position + limit + 1)
+        if index >= 0:
+            resume[character] = index + 1
+            matched_long[index] = 1
+            matched_short.append(character)
+
+    matches: int = len(matched_short)
     if matches == 0:
         return 0.0
+
+    transpositions: int = sum(map(ne, matched_short, compress(long, matched_long))) // 2
 
     return (matches / len(short) + matches / len(long) + (matches - transpositions) / matches) / 3
 

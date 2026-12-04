@@ -47,8 +47,9 @@ class Comparative:
             norm_case (bool, optional): If True, string is converted with casefold.
             norm_utf8 (bool, optional): If True, string is normalized using NFC form.
             norm_ambiguous (bool, optional): Normalize ambiguous glyphs. The string is
-                normalized using NFC form first, as the glyph table maps composed characters,
-                then the diacritics carried by ASCII letters are removed.
+                decomposed first, so a look-alike carrying a diacritic is mapped like the bare
+                look-alike. The diacritics carried by ASCII letters are then removed and the
+                result is returned in NFC form.
 
         Returns:
             str: Sanitized string.
@@ -57,11 +58,10 @@ class Comparative:
         if not isinstance(word, str):
             raise ValueError("Argument must be a string.")
 
-        if norm_utf8 or norm_ambiguous:
-            word = normalize("NFC", word)
-
         if norm_ambiguous:
-            word = self._strip_marks(word.translate(AMBIGUOUS))
+            word = self._strip_marks(normalize("NFD", word).translate(AMBIGUOUS))
+        elif norm_utf8:
+            word = normalize("NFC", word)
 
         if norm_case:
             word = word.casefold()

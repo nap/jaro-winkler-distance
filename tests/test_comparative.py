@@ -238,8 +238,21 @@ class TestComparative(unittest.TestCase):
             with self.subTest(input=accented, expected=expected):
                 self.assertEqual(self.comparative._sanitize(accented, norm_ambiguous=True), expected)
 
+    def test_homoglyph_with_diacritic(self):
+        test_cases = [
+            ("\u03cc", "o"),  # Greek omicron with tonos
+            ("\u03bf\u0301", "o"),  # Greek omicron, combining acute accent
+            ("\u0451", "e"),  # Cyrillic io
+            ("\u0435\u0308", "e"),  # Cyrillic ie, combining diaeresis
+            ("p\u04d3ypal", "paypal"),  # Cyrillic a with diaeresis
+            ("p\u0430\u0308ypal", "paypal"),  # Cyrillic a, combining diaeresis
+        ]
+        for word, expected in test_cases:
+            with self.subTest(input=word, expected=expected):
+                self.assertEqual(self.comparative._sanitize(word, norm_ambiguous=True), expected)
+
     def test_marks_on_non_ascii_letters_kept(self):
-        for word in ["\u0439", "\u0451", "\u03ac", "\u0915\u093c", "1\u0301"]:
+        for word in ["\u0439", "\u0915\u093c", "1\u0301"]:
             with self.subTest(word=word):
                 self.assertEqual(self.comparative._sanitize(word, norm_ambiguous=True), word)
 

@@ -30,7 +30,7 @@ This version is based on the [original C implementation of strcmp95](https://web
 $ pip install pyjarowinkler
 ```
 
-The module is pure Python, has no dependencies, and supports Python 3.10 to 3.14.
+The module is pure Python, has no dependencies, and supports Python 3.10 to 3.15.
 
 ## Implementation
 
@@ -206,7 +206,7 @@ Common tasks are defined in [`mise.toml`](mise.toml); `mise tasks` lists them al
 | `mise run build` | `uv build` into `dist/`. |
 | `mise run release` | `release.sh`, see [Release](#release). |
 
-CI runs the tests on Python 3.10 to 3.14. To run them on a specific version, use `uvx --python=3.10 python -m unittest discover -s tests/`.
+CI runs the tests on Python 3.10 to 3.15. To run them on a specific version, use `uvx --python=3.10 python -m unittest discover -s tests/`.
 
 ## Release
 

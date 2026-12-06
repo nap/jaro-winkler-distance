@@ -13,16 +13,24 @@ Finds a non-euclidean distance or similarity between two strings.
 
 Jaro and [Jaro-Winkler](https://www.census.gov/content/dam/Census/library/working-papers/1991/adrm/rr91-9.pdf) equations provide a score between two short strings where errors are more prone at the end of the string. Jaro's equation measure is the weighted sum of the percentage of matching and transposed characters from each string. Winkler's factor adds weight in Jaro's formula to increase the calculated measure when there is a sequence of characters (a prefix) in both strings.
 
-This version is based on the [original C implementation of strcmp95](https://web.archive.org/web/20100227020019/http://www.census.gov/geo/msb/stand/strcmp.c) implementation and optionally normalize homoglyph (e.g.: Cyrillic `а` vs. Latin `a`).
+This version is based on the [original C implementation of strcmp95](https://web.archive.org/web/20100227020019/http://www.census.gov/geo/msb/stand/strcmp.c) and optionally normalizes homoglyphs (e.g.: Cyrillic `а` vs. Latin `a`).
 
  * Impact of the prefix is limited to 4 characters, as originally defined by Winkler.
- * Input strings are not modified beyond whitespace trimming.
- * In-word whitespace and characters case will **optionally** impact score.
- * Supports optional UTF-8 normalization and homoglyph sanitization.
+ * Input strings are not modified beyond whitespace trimming, unless a normalization option is enabled.
+ * Character case will **optionally** impact score; in-word whitespace always does.
+ * Supports optional Unicode (NFC) normalization and homoglyph sanitization.
  * Homoglyph sanitization maps look-alike glyphs to ASCII, removes the diacritics of Latin letters, and drops zero-width characters. ASCII characters are never remapped: `O` and `0` stay distinct.
  * Returns a floating point number rounded to the desired decimals (defaults to `2`) using Python's [`round`](https://docs.python.org/3/library/functions.html#round).
  * All functions raise `JaroDistanceError` if either argument is not a string, or if `scaling` is outside `[0.0, 0.25]`.
  * Consider usual [floating point arithmetic](https://docs.python.org/3/tutorial/floatingpoint.html#tut-fp-issues) characteristics when working with this module.
+
+## Installation
+
+```shell
+$ pip install pyjarowinkler
+```
+
+The module is pure Python, has no dependencies, and supports Python 3.10 to 3.14.
 
 ## Implementation
 
@@ -34,7 +42,7 @@ Here is how `matching` and `transposed` are defined in this module:
 * The `distance` is calculated using the rounded down length of the longest string divided by two minus one.
 * Characters in the first string are matched only once against characters of the second string.
 * Two characters are `transposed` if they previously matched and aren't at the same position in the matching character subset.
-* Decimals are rounded according to the scientific method.
+* Results are rounded with Python's `round`, which rounds halves to even, subject to floating point representation.
 
 ### Example
 
@@ -46,7 +54,7 @@ $$
 
 ```
     P E N N C I S Y L V N I A
-  ┌-─────────────────────────
+  ┌──────────────────────────
 P │ 1          ╎
 E │   1          ╎
 N │     1          ╎
@@ -105,7 +113,7 @@ $$
 \end{split}
 $$
 
-We found that the $\lceil sim_{w} \rceil$ is $0.9$.
+Rounded to the default two decimals, $sim_{w}$ is $0.9$.
 
 ## Benchmark
 
@@ -124,7 +132,7 @@ Time to compute one Jaro-Winkler similarity, in microseconds per pair, on the sa
 
 | Library | Implementation | Names | 16 characters | 128 characters | 1,024 characters |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| `pyjarowinkler` 3.2.1 | Python | 1.4 | 2.2 | 13 | 114 |
+| `pyjarowinkler` 3.2.4 | Python | 1.4 | 2.2 | 13 | 114 |
 | [`textdistance`](https://github.com/life4/textdistance) 4.6.3 | Python | 1.8 | 4.1 | 84 | 4,480 |
 | [`jellyfish`](https://github.com/jamesturk/jellyfish) 1.3.0 | Rust | 0.22 | 0.44 | 6.2 | 187 |
 | [`rapidfuzz`](https://github.com/rapidfuzz/RapidFuzz) 3.14.7 | C++ | 0.14 | 0.16 | 0.54 | 4.8 |
@@ -161,39 +169,55 @@ distance.get_jaro_winkler_similarity("hello", "haloa", decimals=2)
 # 0.76
 ```
 
+Each distance is `1 - similarity`. All four functions take `first` and `second` strings and these keyword arguments:
+
+| Argument | Default | Description |
+| :--- | :--- | :--- |
+| `decimals` | `2` | Number of decimals the result is rounded to. |
+| `norm_case` | `False` | Casefold both strings for a case-insensitive comparison. |
+| `norm_utf8` | `False` | Normalize both strings to Unicode NFC, so composed and decomposed characters match. |
+| `norm_ambiguous` | `False` | Sanitize homoglyphs, diacritics and zero-width characters as described above. The result is in NFC, so this also covers `norm_utf8`. |
+| `scaling` | `0.1` | Winkler prefix scaling factor, between `0.0` and `0.25`. Jaro-Winkler functions only. |
+
 ## Contribute
 
 You need to have installed [`mise`](https://mise.jdx.dev/) on your system. Then, running the commands below will install `python`, `uv`, and `github-cli`.
 
-Typical order of execution is as follow:
+Typical order of execution is as follows:
 
 ```shell
 $ cd ./jaro-winkler-distance
 $ mise install
-$ uv venv
-$ source .venv/bin/activate
-$ uv pip install '.[dev]'
+$ mise run setup
 ```
 
-Other helpful commands:
+mise creates `.venv` and, with [`mise activate`](https://mise.jdx.dev/cli/activate.html) in your shell, activates it whenever you are in the project directory, so there's no need to `source .venv/bin/activate`.
 
-* `uvx --python=3.12 python -m unittest discover -s tests/`
-* `BENCHMARK=true uvx --python=3.12 python -m unittest discover -s tests/`
-* `uvx ruff check`
-* `uvx ruff format --check`
-* `uvx mypy`
-* `uvx coverage run -m unittest discover -s tests/`
-* `uvx coverage report`
+Common tasks are defined in [`mise.toml`](mise.toml); `mise tasks` lists them all:
+
+| Task | Runs |
+| :--- | :--- |
+| `mise run check` | The lint and test checks of the [CI workflow](.github/workflows/push.yaml), on a single Python version: `lint`, `format:check` and `typecheck`, then `test`. |
+| `mise run lint` | `ruff check` |
+| `mise run format` | `ruff format`. Use `format:check` to only check. |
+| `mise run typecheck` | `mypy` |
+| `mise run test` | The tests under `coverage`, then the coverage report. |
+| `mise run benchmark` | The tests with `BENCHMARK=true`, benchmarks included. |
+| `mise run build` | `uv build` into `dist/`. |
+| `mise run release` | `release.sh`, see [Release](#release). |
+
+CI runs the tests on Python 3.10 to 3.14. To run them on a specific version, use `uvx --python=3.10 python -m unittest discover -s tests/`.
 
 ## Release
 
 ```shell
-$ ./release.sh help
+$ mise run release help
 Usage: release.sh [help|major|minor|patch]
-$ ./release.sh minor  # bump, tag and push main; the tag publishes to PyPI
+$ mise run release minor  # bump, tag and push main; the tag publishes to PyPI
 ```
 
-Publishing runs in the [release workflow](.github/workflows/release.yaml) through
-PyPI trusted publishing, which uploads [attestations](https://docs.pypi.org/attestations/)
-along with the files. It needs a trusted publisher for `release.yaml` on PyPI (environment
-`pypi`), and that environment in the repository settings.
+The script only runs on `main` with no uncommitted changes and nothing left to pull. It needs `gh` to be logged in and a git signing key, because the release tag is signed. After the push, it follows the release workflow until it finishes; if the `pypi` environment requires a reviewer, approve the deployment on GitHub while it waits.
+
+Don't run the script again for a version it already pushed. If the workflow fails for a reason outside the code, such as the trusted publisher or the `pypi` environment, fix that and re-run the failed jobs with `gh run rerun --failed`. A re-run builds the commit that was tagged, so a failure caused by the code needs a fix on `main` and a new patch release.
+
+Publishing runs in the [release workflow](.github/workflows/release.yaml) through PyPI trusted publishing, which uploads [attestations](https://docs.pypi.org/attestations/) along with the files. The workflow also creates the GitHub release, with build provenance for the files. It needs a trusted publisher for `release.yaml` on PyPI (environment `pypi`), and that environment in the repository settings.

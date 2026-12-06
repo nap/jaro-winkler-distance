@@ -2,3 +2,51 @@
 python = "3.13"
 github-cli = "latest"
 uv = "latest"
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+
+[tasks.setup]
+description = "Install the project and its locked dev dependencies into .venv"
+run = "uv sync --locked --extra dev"
+
+[tasks.lint]
+description = "Lint with ruff"
+run = "uvx ruff check"
+
+[tasks."format:check"]
+description = "Check formatting with ruff"
+run = "uvx ruff format --check"
+
+[tasks.format]
+description = "Format the code with ruff"
+run = "uvx ruff format"
+
+[tasks.typecheck]
+description = "Type check with mypy"
+run = "uvx mypy"
+
+[tasks.test]
+description = "Run the tests with coverage and print the report"
+run = [
+  "uvx --with 'coverage[toml]' coverage run -m unittest discover -s tests/",
+  "uvx --with 'coverage[toml]' coverage report",
+]
+
+[tasks.benchmark]
+description = "Run the tests, benchmarks included"
+env = { BENCHMARK = "true" }
+run = "uvx python -m unittest discover -s tests/"
+
+[tasks.check]
+description = "Run every CI check: lint, format, type check, then tests"
+depends = ["lint", "format:check", "typecheck"]
+run = "mise run test"
+
+[tasks.build]
+description = "Build the sdist and wheel into dist/"
+run = "uv build"
+
+[tasks.release]
+description = "Bump the version, tag and push main to publish: mise run release [major|minor|patch]"
+run = "./release.sh"

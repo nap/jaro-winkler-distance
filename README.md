@@ -5,7 +5,7 @@
 ![PyPI - Version](https://img.shields.io/pypi/v/pyjarowinkler?style=flat-square)
 ![License](https://img.shields.io/github/license/nap/jaro-winkler-distance?style=flat-square)
 ![PyPI - Python Version](https://img.shields.io/pypi/pyversions/pyjarowinkler?style=flat-square)
-![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/nap/jaro-winkler-distance/push.yml?branch=main&style=flat-square)
+![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/nap/jaro-winkler-distance/push.yaml?branch=main&style=flat-square)
 
 </div>
 
@@ -190,5 +190,10 @@ Other helpful commands:
 ```shell
 $ ./release.sh help
 Usage: release.sh [help|major|minor|patch]
-$ PYPI_REPO=main ./release.sh minor
+$ ./release.sh minor  # bump, tag and push main; the tag publishes to PyPI
 ```
+
+Publishing runs in the [release workflow](.github/workflows/release.yaml) through
+PyPI trusted publishing, which uploads [attestations](https://docs.pypi.org/attestations/)
+along with the files. It needs a trusted publisher for `release.yaml` on PyPI (environment
+`pypi`), and that environment in the repository settings.

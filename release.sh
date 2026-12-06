@@ -1,13 +1,62 @@
 #!/usr/bin/env bash
 set -e -o pipefail
 
-: "${PYPI_REPO:=test}" # or main
 : "${USAGE_HELP:="Usage: release.sh [help|major|minor|patch]"}"
 
-if echo "$@" | grep -q -- 'help' || [[ ${#@} -lt 1 ]]; then
+function undo() {
+  if [[ -n "${TAGGED}" ]]; then git tag -d "v${VERSION}" >/dev/null || true; fi
+  if [[ -n "${COMMITTED}" ]]; then git reset --quiet --soft HEAD~1 || true; fi
+  if [[ -n "${STAGED}" ]]; then git reset --quiet -- pyproject.toml uv.lock || true; fi
+  cp "${BACKUP}/pyproject.toml" "${BACKUP}/uv.lock" .
+  rm -Rf "${BACKUP}"
+}
+
+# The newest release workflow run so far. The run the pushed tag starts is the
+# first one after it.
+function last_run() {
+  gh run list --workflow release.yaml --limit 100 --json databaseId --jq 'map(.databaseId) | max // 0'
+}
+
+# Waits for GitHub to create the release workflow run that EVENT started for
+# COMMIT after run AFTER, then follows it until it finishes. Fails when the
+# run fails.
+function watch_run() {
+  local EVENT="${1}" COMMIT="${2}" AFTER="${3}" RUN=""
+  for _ in {1..30}; do
+    RUN=$(gh run list --workflow release.yaml --commit "${COMMIT}" --event "${EVENT}" --json databaseId \
+      --jq "map(select(.databaseId > ${AFTER})) | min_by(.databaseId) | .databaseId // empty")
+    if [[ -n "${RUN}" ]]; then break; fi
+    sleep 2
+  done
+  if [[ -z "${RUN}" ]]; then
+    echo "Could not find the release workflow run. List the runs with: gh run list --workflow release.yaml"
+    return 1
+  fi
+  gh run watch "${RUN}" --exit-status
+}
+
+if [[ ${#@} -lt 1 ]]; then
   echo "${USAGE_HELP}"
   exit 0
 fi
+
+BUMP=""
+for ARG in "${@}"; do
+  case "${ARG}" in
+  help | -h | --help)
+    echo "${USAGE_HELP}"
+    exit 0
+    ;;
+  major | minor | patch)
+    BUMP="${ARG}"
+    ;;
+  *)
+    echo "Unknown argument: ${ARG}"
+    echo "${USAGE_HELP}"
+    exit 1
+    ;;
+  esac
+done
 
 if ! git diff --quiet HEAD -- . ':(exclude)release.sh' ':(exclude)uv.lock'; then
   echo "Cannot proceed, there are uncommitted changes."
@@ -15,93 +64,61 @@ if ! git diff --quiet HEAD -- . ':(exclude)release.sh' ':(exclude)uv.lock'; then
   exit 1
 fi
 
-if ! echo "$1" | grep -qE "major|minor|patch"; then
+if [[ -z "${BUMP}" ]]; then
   echo "Select one of: major, minor, patch"
   echo "${USAGE_HELP}"
   exit 1
 fi
 
-case "${PYPI_REPO}" in
-  main) PYPI_PUBLISH_URL="https://upload.pypi.org/legacy/" ;;
-  test) PYPI_PUBLISH_URL="https://test.pypi.org/legacy/" ;;
-  *)
-    echo "PYPI_REPO must be one of: test, main"
-    echo "${USAGE_HELP}"
-    exit 1
-    ;;
-esac
-
 ! gh auth status >/dev/null && exit 1
 
-export PYPI_REPO_USER="PYPI_${PYPI_REPO^^}_USER"
-export PYPI_REPO_AUTH="PYPI_${PYPI_REPO^^}_AUTH"
-if [[ -z "${!PYPI_REPO_USER}" || -z "${!PYPI_REPO_AUTH}" ]]; then
-  echo "You must set environment variable ${PYPI_REPO_USER} and ${PYPI_REPO_AUTH}"
-  echo "${USAGE_HELP}"
+git fetch --quiet
+BEHIND=$(git rev-list --count "HEAD..@{upstream}")
+if [[ "${BEHIND}" -ne 0 ]]; then
+  echo "Cannot proceed, the branch is behind its upstream."
   exit 1
 fi
 
-if [[ "${PYPI_REPO}" == "main" ]]; then
-  # The release is pushed after the upload, which cannot be undone. Make sure
-  # that push can succeed before anything is published.
-  git fetch --quiet
-  BEHIND=$(git rev-list --count "HEAD..@{upstream}")
-  if [[ "${BEHIND}" -ne 0 ]]; then
-    echo "Cannot proceed, the branch is behind its upstream."
-    echo "${USAGE_HELP}"
-    exit 1
-  fi
+BRANCH=$(git branch --show-current)
+if [[ "${BRANCH}" != "main" ]]; then
+  echo "Cannot proceed, the branch is not 'main'."
+  exit 1
 fi
 
-# Until the upload succeeds nothing leaves this machine, and a failure leaves
-# the repository as it was: the release commit and tag are local, and are
-# undone along with the version bump. A test release ends the same way.
 STAGED=""
 COMMITTED=""
 TAGGED=""
 BACKUP=$(mktemp -d)
 cp pyproject.toml uv.lock "${BACKUP}/"
-undo() {
-  if [[ -n "${TAGGED}" ]]; then git tag -d "v${VERSION}" >/dev/null || true; fi
-  if [[ -n "${COMMITTED}" ]]; then git reset --quiet --soft HEAD~1 || true; fi
-  if [[ -n "${STAGED}" ]]; then git reset --quiet -- pyproject.toml uv.lock || true; fi
-  cp "${BACKUP}/pyproject.toml" "${BACKUP}/uv.lock" .
-  rm -Rf "${BACKUP}"
-}
+# Set only once there is a backup to restore: undo on an earlier exit would
+# copy from an empty path and turn every early exit into a failure.
 trap undo EXIT
 
-VERSION=$(uv version --short --bump "${1}")
+VERSION=$(uv version --short --bump "${BUMP}")
 export VERSION
-
 [[ -d ./dist ]] && rm -vRf ./dist
-
 uv build
 
-if [[ "${PYPI_REPO}" == "main" ]]; then
-  git add pyproject.toml uv.lock
-  STAGED=1
-  git commit -m "release version ${VERSION}"
-  COMMITTED=1
-  git tag -sa "v${VERSION}" -m "pypi version release v${VERSION}"
-  TAGGED=1
-fi
+git add pyproject.toml uv.lock
+STAGED=1
+git commit -m "release version ${VERSION}"
+COMMITTED=1
+git tag -sa "v${VERSION}" -m "pypi version release v${VERSION}"
+TAGGED=1
 
-uv publish --publish-url "${PYPI_PUBLISH_URL}" --token "${!PYPI_REPO_AUTH}"
+AFTER=$(last_run)
 
-if [[ "${PYPI_REPO}" == "main" ]]; then
-  # The version is public from here on and cannot be published again.
-  unfinished() {
-    echo "Version ${VERSION} is published, but its release is incomplete."
-    echo "Push the commit and the v${VERSION} tag, then create the GitHub release by hand."
-    echo "Do not run this script again for this version."
-  }
-  trap unfinished EXIT
-  rm -Rf "${BACKUP}"
+git push --atomic origin "${BRANCH}" "refs/tags/v${VERSION}"
 
-  git push
-  git push origin "v${VERSION}"
-  gh release create "v${VERSION}" ./dist/* --generate-notes
-  trap - EXIT
+trap - EXIT
+rm -Rf "${BACKUP}"
+
+echo "Pushed v${VERSION}. Following the release workflow; approve the pypi deployment on GitHub if it asks."
+if ! watch_run push "$(git rev-parse HEAD)" "${AFTER}"; then
+  echo "Version ${VERSION} is tagged and pushed, but its release workflow did not finish."
+  echo "Fix the cause, then re-run the failed jobs with: gh run rerun --failed"
+  echo "Do not run this script again for this version."
+  exit 1
 fi
 
 echo "Done publishing ${VERSION}."
